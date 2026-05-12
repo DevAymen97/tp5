@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Client HTTP Minimaliste</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 20px auto; padding: 0 20px; }
+        .form-group { margin-bottom: 15px; display: flex; flex-direction: column; }
+        input, select, textarea { padding: 8px; margin-top: 5px; }
+        #resultat { background: #f4f4f4; padding: 15px; border-radius: 5px; border: 1px solid #ccc; white-space: pre-wrap; }
+        .status { font-weight: bold; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+
+    <h2>Client HTTP Minimaliste</h2>
+
+    <div class="form-group">
+        <label>URL :</label>
+        <input type="text" id="url" value="https://jsonplaceholder.typicode.com/posts/1">
+    </div>
+
+    <div class="form-group">
+        <label>Méthode :</label>
+        <select id="methode">
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="DELETE">DELETE</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>Body (JSON pour POST/PUT) :</label>
+        <textarea id="body" rows="4" placeholder='{"title": "foo", "body": "bar", "userId": 1}'></textarea>
+    </div>
+
+    <button onclick="envoyerRequete()">Envoyer la requête</button>
+
+    <hr>
+
+    <h3>Réponse :</h3>
+    <div id="resultat">En attente de requête...</div>
+
+    <script>
+        async function envoyerRequete() {
+            const url = document.getElementById('url').value;
+            const methode = document.getElementById('methode').value;
+            const bodyContent = document.getElementById('body').value;
+            const resDiv = document.getElementById('resultat');
+
+            resDiv.innerHTML = "Chargement...";
+
+            // Configuration de la requête
+            const options = {
+                method: methode,
+                headers: {
+                    'Content-type': 'application/json; charset=UTF-8',
+                }
+            };
+
+            // Ajouter le corps si la méthode n'est pas GET
+            if (methode !== 'GET' && bodyContent.trim() !== "") {
+                options.body = bodyContent;
+            }
+
+            try {
+                const response = await fetch(url, options);
+                
+                // 1. Récupération du Statut
+                let output = `<span class="status ${response.ok ? 'success' : 'error'}">`;
+                output += `Statut : ${response.status} ${response.statusText}</span>\n\n`;
+
+                // 2. Récupération des Headers
+                output += `<strong>Headers :</strong>\n`;
+                response.headers.forEach((value, name) => {
+                    output += `${name}: ${value}\n`;
+                });
+
+                // 3. Récupération du Corps (Body)
+                const data = await response.text();
+                output += `\n<strong>Corps de la réponse :</strong>\n`;
+                
+                try {
+                    // Essayer de formater en JSON si possible
+                    const json = JSON.parse(data);
+                    output += JSON.stringify(json, null, 2);
+                } catch (e) {
+                    output += data; // Afficher texte brut si pas JSON
+                }
+
+                resDiv.innerHTML = output;
+
+            } catch (error) {
+                resDiv.innerHTML = `<span class="error">Erreur de réseau ou URL invalide : ${error.message}</span>`;
+            }
+        }
+    </script>
+</body>
+</html>
